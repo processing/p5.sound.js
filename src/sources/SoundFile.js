@@ -10,7 +10,7 @@ import { p5soundSource } from "../core/p5soundSource";
 
 /**
  * loadSound() returns a new SoundFile from a specified
- * path. Call loadSound() from an async function with await 
+ * path. Call loadSound() from an async function with await
  * to ensure the sound is loaded before use.
  * @method loadSound
  * @for p5.sound
@@ -40,7 +40,7 @@ import { p5soundSource } from "../core/p5soundSource";
  * </code>
  * </div>
  */
-function loadSound(path) {
+function loadSound(path, successCallback, errorCallback) {
   if (typeof path === 'string') path = encodeURI(path);
   if (self._incrementPreload && self._decrementPreload) {
     self._incrementPreload();
@@ -53,11 +53,20 @@ function loadSound(path) {
     return player;
 
   } else {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       let player = new p5.SoundFile(
         path,
-        function () {
+				function () {
+					if(successCallback) successCallback(player);
           resolve(player);
+				},
+				function (err) {
+					if (errorCallback) {
+						errorCallback(err);
+						resolve();
+					} else {
+						reject(err);
+					}
         }
       );
     });
@@ -73,7 +82,7 @@ function loadSound(path) {
  * <div>
  * <code>
  * let sound, amp, delay, cnv;
- * 
+ *
  * async function setup() {
  *   describe("a sketch that plays a soundfile through a delay effect");
  *   createCanvas(100, 100);
@@ -85,11 +94,11 @@ function loadSound(path) {
  *   sound.connect(delay);
  *   delay.connect(amp);
  * }
- * 
+ *
  * function mousePressed() {
  *   sound.play();
  * }
- * 
+ *
  * function draw() {
  *   let dtime = map(mouseX, 0, width, 0, 1);
  *   delay.delayTime(dtime);
@@ -104,9 +113,9 @@ function loadSound(path) {
  * </div>
  */
 class SoundFile extends p5soundSource {
-  constructor(buffer, successCallback) {
+  constructor(buffer, successCallback, errorCallback) {
     super();
-    this.node = new TonePlayer(buffer, successCallback).connect(this.output);
+    this.node = new TonePlayer({url: buffer, onload: successCallback, onerror: errorCallback}).connect(this.output);
     this.playing = false;
     this.speed = 1;
     this.paused = false;
@@ -125,7 +134,7 @@ class SoundFile extends p5soundSource {
   /**
    * Start the soundfile. Same as the play() method.
    * @method start
-   * @for SoundFile 
+   * @for SoundFile
    * @example
    * <div>
    * <code>
@@ -261,7 +270,7 @@ class SoundFile extends p5soundSource {
   /**
    * Pause the soundfile.
    * @method pause
-   * @for SoundFile 
+   * @for SoundFile
    * @example
    * <div>
    * <code>
@@ -415,7 +424,7 @@ class SoundFile extends p5soundSource {
    * <div>
    * <code>
    * let soundSource, cnv, btn;
-   * 
+   *
    * async function setup() {
    *   describe(
    *     'a sketch that says click to play sound. there is a button that says load sound. when you click the button, the path of the sound file player changes and the new sound plays.');
@@ -428,17 +437,17 @@ class SoundFile extends p5soundSource {
    *   text('click to play sound or the button to load a new sound', 0, 20, 100);
    *   btn = createButton('New Sound');
    *   btn.mousePressed(setNewPath);
-   *   soundSource.loop();  
+   *   soundSource.loop();
    * }
-   * 
+   *
    * function mousePressed() {
    *   soundSource.play();
    * }
-   * 
+   *
    * function setNewPath() {
    *   background(220);
    *   text('a new sound was loaded', 0, 20, 100);
-   *   soundSource.setPath('/assets/Damscray_-_Dancing_Tiger_02.mp3', playSound); 
+   *   soundSource.setPath('/assets/Damscray_-_Dancing_Tiger_02.mp3', playSound);
    * }
    * </code>
    * </div>
@@ -511,7 +520,7 @@ class SoundFile extends p5soundSource {
   /**
    * Returns the duration of a sound file in seconds.
    * @method duration
-   * @for SoundFile 
+   * @for SoundFile
    * @return {Number} duration
    * @example
    * <div>
@@ -569,7 +578,7 @@ class SoundFile extends p5soundSource {
   /**
    * Move the playhead of a soundfile that is currently playing to a new position.
    * @method jump
-   * @for SoundFile 
+   * @for SoundFile
    * @param {Number} timePoint Time to jump to in seconds.
    * @example
    * <div>
@@ -611,7 +620,7 @@ class SoundFile extends p5soundSource {
   /**
    * Return the playback state of the soundfile.
    * @method isPlaying
-   * @for SoundFile 
+   * @for SoundFile
    * @return {Boolean} Playback state, true or false.
    * @example
    * <div>
@@ -655,7 +664,7 @@ class SoundFile extends p5soundSource {
   /**
    * Return the playback state of the soundfile.
    * @method isLooping
-   * @for SoundFile 
+   * @for SoundFile
    * @return {Boolean} Looping State, true or false.
    * @example
    * <div>
@@ -692,7 +701,7 @@ class SoundFile extends p5soundSource {
    * <div>
    * <code>
    * let player;
-   * 
+   *
    * function setup() {
    *   let cnv = createCanvas(100, 100);
    *   background(220);
@@ -702,12 +711,12 @@ class SoundFile extends p5soundSource {
    *   text('click to play', width/2, height/2);
    *   player.onended(coolFunction);
    * }
-   * 
+   *
    * function coolFunction() {
    *   background(220);
    *   text('sound is done', width/2, height/2);
    * }
-   * 
+   *
    * function mousePressed() {
    *   background(0, 255, 255);
    *   text('sound is playing', width/2, height/2);
@@ -731,7 +740,7 @@ class SoundFile extends p5soundSource {
    * <div>
    * <code>
    * let player;
-   * 
+   *
    * async function setup() {
    *   describe('A sketch that calculates and displays the length of a sound file using number of samples and sample rate.');
    *   player = await loadSound('/assets/lucky_dragons_-_power_melody.mp3');
@@ -769,7 +778,7 @@ class SoundFile extends p5soundSource {
    *   textSize(10);
    *   describe("a sketch that reports how many channels an audio file has");
    * }
-   * 
+   *
    * function draw() {
    *   background(220);
    *   numberOfChannels = sample.channels();
